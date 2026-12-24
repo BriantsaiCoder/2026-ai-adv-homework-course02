@@ -5,7 +5,7 @@
 | 工具 | 用途 |
 |------|------|
 | [Vitest](https://vitest.dev/) | 測試執行器（相容 Jest API） |
-| [supertest](https://github.com/ladjs/supertest) | HTTP 請求測試（直接對 Express app 發請求，不啟動伺服器） |
+| [supertest](https://github.com/ladjs/supertest) | HTTP 請求測試（對 `tests/setup.js` 啟動的測試伺服器發請求，不需要先執行 `server.js`） |
 
 ## 執行指令
 
@@ -92,11 +92,11 @@ async function registerUser(overrides = {})
 ### 共用匯出
 
 ```javascript
-module.exports = { app, request, getAdminToken, registerUser };
+module.exports = { app: server, request, getAdminToken, registerUser };
 ```
 
-- `app`：Express 應用實例（從 `../app` 引入）
-- `request`：supertest 函式（已綁定 app）
+- `app`：包住 `../app` 的 HTTP server，每個測試檔各自在 `beforeAll` 綁定 `127.0.0.1` 的臨時埠，`afterAll` 關閉
+- `request`：supertest 函式，以 `request(app)` 使用
 
 ## 撰寫新測試的步驟
 
@@ -216,9 +216,11 @@ it('should work with session ID', async () => {
 
 除 `orders.test.js` 運費測試的 `afterAll` 外，測試未實作資料清理，也不需要：in-memory DB 隨測試 process 結束而消失，每次執行都從種子資料重新開始，不會累積到開發用的 `database.sqlite`（先前共用該檔時，重複執行會耗盡種子商品庫存而連鎖失敗）。
 
-### 6. supertest 直接使用 app
+### 6. 測試伺服器與埠號
 
-測試透過 `request(app)` 直接對 Express 實例發送請求，不會啟動實際 HTTP 伺服器。這意味著：
-- 不需要管理埠號衝突
+`request(app)` 的 `app` 來自 `tests/setup.js`，是已綁定 `127.0.0.1` 臨時埠的 HTTP server：
+- 埠號由系統分配，不需要自行指定
+- 不要把 `../app` 直接傳給 `request()`：supertest 會改在萬用位址另開臨時埠，本機其他程式占用 `127.0.0.1` 的同一個埠時，請求會送到那個程式，測試因此隨機失敗
+- 請求只能在 `beforeAll`、`beforeEach` 或測試內發送，此時 server 才開始監聽
 - 不會觸發 `server.js` 中的 `app.listen()`
 - `database.js` 在 `require('../app')` 時即初始化（建表 + 種子資料）；路徑取自 `DB_PATH` 環境變數，未設定時為專案根目錄的 `database.sqlite`
