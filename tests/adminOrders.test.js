@@ -103,6 +103,7 @@ describe('Admin Orders API - errors, pagination and status filter', () => {
         recipientEmail: 'admin-orders@example.com',
         recipientAddress: '台北市後台訂單測試路 789 號',
       });
+    expect(res.status).toBe(201);
     return res.body.data.id;
   }
 
@@ -122,10 +123,11 @@ describe('Admin Orders API - errors, pagination and status filter', () => {
     olderOrderId = await createOrder(productId);
     newerOrderId = await createOrder(productId);
     const paidOrderId = await createOrder(productId);
-    await request(app)
+    const payRes = await request(app)
       .patch(`/api/orders/${paidOrderId}/pay`)
       .set('Authorization', `Bearer ${userToken}`)
       .send({ action: 'success' });
+    expect(payRes.status).toBe(200);
 
     // created_at 只到秒，同秒建立的訂單排序不定；固定時間讓這兩筆依序排在列表最前面
     const setCreatedAt = db.prepare('UPDATE orders SET created_at = ? WHERE id = ?');
@@ -181,6 +183,7 @@ describe('Admin Orders API - errors, pagination and status filter', () => {
     const total = db.prepare('SELECT COUNT(*) AS count FROM orders').get().count;
     const res = await listOrders({ limit: total - 1 });
 
+    expect(res.status).toBe(200);
     expect(res.body.data.orders).toHaveLength(total - 1);
     expect(res.body.data.pagination.totalPages).toBe(2);
   });
