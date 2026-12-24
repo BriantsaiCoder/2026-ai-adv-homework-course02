@@ -47,7 +47,7 @@ export default defineConfig({
 | 檔案 | 測試範圍 | 依賴 |
 |------|----------|------|
 | `tests/setup.js` | 輔助函式（非測試檔案） | — |
-| `tests/pages.test.js` | 前台 7 頁與後台 2 頁的標題及版面、商品與訂單 ID 和付款結果的 HTML 跳脫、頁面與 API 的 404 回應 | 無需登入或建立測試資料 |
+| `tests/pages.test.js` | 前台 7 頁與後台 2 頁的標題、版面、內容與腳本路徑、商品與訂單 ID 和付款結果的 HTML 跳脫、頁面與 API 的 404 回應 | 無需登入或建立測試資料 |
 | `tests/auth.test.js` | 註冊、登入、重複 email、個人資料 | 無（種子資料由 `database.js` 初始化時建立） |
 | `tests/products.test.js` | 商品列表、分頁、詳情、404 | 依賴種子商品存在 |
 | `tests/cart.test.js` | 加入購物車、查看、更新數量、刪除、訪客 vs 登入 | 依賴商品存在 + 使用者認證 |

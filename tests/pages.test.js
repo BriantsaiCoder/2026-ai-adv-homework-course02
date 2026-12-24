@@ -2,21 +2,22 @@ const { app, request } = require('./setup');
 
 describe('Page routes', () => {
   it.each([
-    ['/', '首頁', 'auth-nav', '挑選花禮'],
-    ['/products/42', '商品詳情', 'auth-nav', 'data-product-id="42"'],
-    ['/cart', '購物車', 'auth-nav', '>購物車</h1>'],
-    ['/checkout', '結帳', 'auth-nav', '>結帳</h1>'],
-    ['/login', '登入', 'auth-nav', 'id="login-email"'],
-    ['/orders', '我的訂單', 'auth-nav', '>我的訂單</h1>'],
-    ['/orders/73', '訂單詳情', 'auth-nav', 'data-order-id="73"'],
-    ['/admin/products', '商品管理', 'admin-auth-nav', '>商品管理</h1>'],
-    ['/admin/orders', '訂單管理', 'admin-auth-nav', '>訂單管理</h1>'],
-  ])('GET %s renders the expected title, layout and content', async (path, title, navId, content) => {
+    ['/', '首頁', 'auth-nav', '挑選花禮', 'index'],
+    ['/products/42', '商品詳情', 'auth-nav', 'data-product-id="42"', 'product-detail'],
+    ['/cart', '購物車', 'auth-nav', '>購物車</h1>', 'cart'],
+    ['/checkout', '結帳', 'auth-nav', '>結帳</h1>', 'checkout'],
+    ['/login', '登入', 'auth-nav', 'id="login-email"', 'login'],
+    ['/orders', '我的訂單', 'auth-nav', '>我的訂單</h1>', 'orders'],
+    ['/orders/73', '訂單詳情', 'auth-nav', 'data-order-id="73"', 'order-detail'],
+    ['/admin/products', '商品管理', 'admin-auth-nav', '>商品管理</h1>', 'admin-products'],
+    ['/admin/orders', '訂單管理', 'admin-auth-nav', '>訂單管理</h1>', 'admin-orders'],
+  ])('GET %s renders the expected title, layout, content and script', async (path, title, navId, content, script) => {
     const res = await request(app).get(path).expect(200).expect('Content-Type', /text\/html/);
 
     expect(res.text).toContain(`<title>${title} - 花漾生活</title>`);
     expect(res.text).toContain(`id="${navId}"`);
     expect(res.text).toContain(content);
+    expect(res.text).toContain(`<script src="/js/pages/${script}.js"></script>`);
   });
 
   it('escapes the product ID in the product detail page', async () => {
