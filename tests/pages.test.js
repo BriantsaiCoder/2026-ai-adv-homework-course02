@@ -2,20 +2,21 @@ const { app, request } = require('./setup');
 
 describe('Page routes', () => {
   it.each([
-    ['/', '首頁', 'auth-nav'],
-    ['/products/42', '商品詳情', 'auth-nav'],
-    ['/cart', '購物車', 'auth-nav'],
-    ['/checkout', '結帳', 'auth-nav'],
-    ['/login', '登入', 'auth-nav'],
-    ['/orders', '我的訂單', 'auth-nav'],
-    ['/orders/73', '訂單詳情', 'auth-nav'],
-    ['/admin/products', '商品管理', 'admin-auth-nav'],
-    ['/admin/orders', '訂單管理', 'admin-auth-nav'],
-  ])('GET %s renders the expected title and layout', async (path, title, navId) => {
+    ['/', '首頁', 'auth-nav', '挑選花禮'],
+    ['/products/42', '商品詳情', 'auth-nav', 'data-product-id="42"'],
+    ['/cart', '購物車', 'auth-nav', '>購物車</h1>'],
+    ['/checkout', '結帳', 'auth-nav', '>結帳</h1>'],
+    ['/login', '登入', 'auth-nav', 'id="login-email"'],
+    ['/orders', '我的訂單', 'auth-nav', '>我的訂單</h1>'],
+    ['/orders/73', '訂單詳情', 'auth-nav', 'data-order-id="73"'],
+    ['/admin/products', '商品管理', 'admin-auth-nav', '>商品管理</h1>'],
+    ['/admin/orders', '訂單管理', 'admin-auth-nav', '>訂單管理</h1>'],
+  ])('GET %s renders the expected title, layout and content', async (path, title, navId, content) => {
     const res = await request(app).get(path).expect(200).expect('Content-Type', /text\/html/);
 
     expect(res.text).toContain(`<title>${title} - 花漾生活</title>`);
     expect(res.text).toContain(`id="${navId}"`);
+    expect(res.text).toContain(content);
   });
 
   it('escapes the product ID in the product detail page', async () => {
@@ -43,6 +44,7 @@ describe('Page routes', () => {
     const res = await request(app).get('/missing-page').expect(404).expect('Content-Type', /text\/html/);
 
     expect(res.text).toContain('<title>找不到頁面 - 花漾生活</title>');
+    expect(res.text).toContain('這一頁找不到了');
   });
 
   it('returns a JSON 404 for unknown API paths', async () => {
