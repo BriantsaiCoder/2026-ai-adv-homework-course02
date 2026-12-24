@@ -221,6 +221,6 @@ it('should work with session ID', async () => {
 `request(app)` 的 `app` 來自 `tests/setup.js`，是已綁定 `127.0.0.1` 臨時埠的 HTTP server：
 - 埠號由系統分配，不需要自行指定
 - 不要把 `../app` 直接傳給 `request()`：supertest 會改在萬用位址另開臨時埠，本機其他程式占用 `127.0.0.1` 的同一個埠時，請求會送到那個程式，測試因此隨機失敗
-- 請求只能在 `beforeAll`、`beforeEach` 或測試內發送，此時 server 才開始監聽
+- 請求要在 hook 或測試內發送，不要在檔案頂層或 `describe` 本體直接發送：server 到 `beforeAll` 才開始監聽
 - 不會觸發 `server.js` 中的 `app.listen()`
 - `database.js` 在 `require('../app')` 時即初始化（建表 + 種子資料）；路徑取自 `DB_PATH` 環境變數，未設定時為專案根目錄的 `database.sqlite`
