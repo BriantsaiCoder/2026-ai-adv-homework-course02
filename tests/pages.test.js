@@ -1,5 +1,9 @@
 const { app, request } = require('./setup');
 
+function withoutComments(html) {
+  return html.replace(/<!--.*?-->/gs, '');
+}
+
 describe('Page routes', () => {
   it.each([
     ['/', '首頁', 'auth-nav', '挑選花禮', 'index'],
@@ -13,18 +17,20 @@ describe('Page routes', () => {
     ['/admin/orders', '訂單管理', 'admin-auth-nav', '>訂單管理</h1>', 'admin-orders'],
   ])('GET %s renders the expected title, layout, content and script', async (path, title, navId, content, script) => {
     const res = await request(app).get(path).expect(200).expect('Content-Type', /text\/html/);
+    const html = withoutComments(res.text);
 
-    expect(res.text).toContain(`<title>${title} - 花漾生活</title>`);
-    expect(res.text).toContain(`id="${navId}"`);
-    expect(res.text).toContain(content);
-    expect(res.text).toContain(`<script src="/js/pages/${script}.js"></script>`);
+    expect(html).toContain(`<title>${title} - 花漾生活</title>`);
+    expect(html).toContain(`id="${navId}"`);
+    expect(html).toContain(content);
+    expect(html).toContain(`<script src="/js/pages/${script}.js"></script>`);
   });
 
   it('escapes the product ID in the product detail page', async () => {
     const id = '<product>"&';
     const res = await request(app).get(`/products/${encodeURIComponent(id)}`).expect(200);
+    const html = withoutComments(res.text);
 
-    expect(res.text).toContain('data-product-id="&lt;product&gt;&#34;&amp;"');
+    expect(html).toContain('data-product-id="&lt;product&gt;&#34;&amp;"');
     expect(res.text).not.toContain('<product>');
   });
 
@@ -34,18 +40,20 @@ describe('Page routes', () => {
       .get(`/orders/${encodeURIComponent(id)}`)
       .query({ payment: '<paid>"&' })
       .expect(200);
+    const html = withoutComments(res.text);
 
-    expect(res.text).toContain('data-order-id="&lt;order&gt;&#34;&amp;"');
-    expect(res.text).toContain('data-payment-result="&lt;paid&gt;&#34;&amp;"');
+    expect(html).toContain('data-order-id="&lt;order&gt;&#34;&amp;"');
+    expect(html).toContain('data-payment-result="&lt;paid&gt;&#34;&amp;"');
     expect(res.text).not.toContain('<order>');
     expect(res.text).not.toContain('<paid>');
   });
 
   it('renders the HTML 404 page for unknown pages', async () => {
     const res = await request(app).get('/missing-page').expect(404).expect('Content-Type', /text\/html/);
+    const html = withoutComments(res.text);
 
-    expect(res.text).toContain('<title>找不到頁面 - 花漾生活</title>');
-    expect(res.text).toContain('這一頁找不到了');
+    expect(html).toContain('<title>找不到頁面 - 花漾生活</title>');
+    expect(html).toContain('這一頁找不到了');
   });
 
   it('returns a JSON 404 for unknown API paths', async () => {
