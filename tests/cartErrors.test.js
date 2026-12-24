@@ -1,8 +1,8 @@
 const { app, request } = require('./setup');
 
 describe('Cart API errors', () => {
-  const owner = { 'X-Session-Id': 'cart-owner' };
-  const guest = { 'X-Session-Id': 'cart-guest' };
+  let session = 0;
+  let owner, guest;
   let productId, stock, itemId;
 
   beforeAll(async () => {
@@ -10,7 +10,12 @@ describe('Cart API errors', () => {
     const product = body.data.products.find(p => p.stock >= 2);
     productId = product.id;
     stock = product.stock;
+  });
 
+  beforeEach(async () => {
+    session += 1;
+    owner = { 'X-Session-Id': `cart-owner-${session}` };
+    guest = { 'X-Session-Id': `cart-guest-${session}` };
     const added = await request(app).post('/api/cart').set(owner)
       .send({ productId, quantity: 2 }).expect(200);
     itemId = added.body.data.id;
