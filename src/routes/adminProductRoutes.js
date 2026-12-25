@@ -170,8 +170,8 @@ router.get('/', (req, res) => {
 router.post('/', (req, res) => {
   const { name, description, price, stock, image_url } = req.body;
 
-  if (typeof name !== 'string' || name.trim() === '') {
-    return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: 'name 必須為非空白字串' });
+  if (!name) {
+    return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: 'name 為必填欄位' });
   }
   if (price === undefined || price === null || !Number.isInteger(price) || price <= 0) {
     return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: 'price 必須為正整數' });
@@ -259,8 +259,6 @@ router.post('/', (req, res) => {
  *                   nullable: true
  *                 message:
  *                   type: string
- *       400:
- *         description: 參數錯誤
  *       404:
  *         description: 商品不存在
  */
@@ -274,8 +272,8 @@ router.put('/:id', (req, res) => {
 
   const { name, description, price, stock, image_url } = req.body;
 
-  if (name !== undefined && (typeof name !== 'string' || name.trim() === '')) {
-    return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: 'name 必須為非空白字串' });
+  if (name !== undefined && name.trim() === '') {
+    return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: '商品名稱不能為空' });
   }
   if (price !== undefined && (!Number.isInteger(price) || price <= 0)) {
     return res.status(400).json({ data: null, error: 'VALIDATION_ERROR', message: 'price 必須為正整數' });
@@ -337,7 +335,7 @@ router.put('/:id', (req, res) => {
  *       404:
  *         description: 商品不存在
  *       409:
- *         description: 商品存在未完成訂單或仍在購物車中，無法刪除
+ *         description: 商品存在未完成訂單，無法刪除
  */
 router.delete('/:id', (req, res) => {
   const { id } = req.params;
@@ -359,17 +357,6 @@ router.delete('/:id', (req, res) => {
       data: null,
       error: 'CONFLICT',
       message: '此商品存在未完成的訂單，無法刪除'
-    });
-  }
-
-  // cart_items.product_id 有外鍵，商品仍在購物車時直接刪除會違反約束而回 500
-  const inCart = db.prepare('SELECT 1 FROM cart_items WHERE product_id = ? LIMIT 1').get(id);
-
-  if (inCart) {
-    return res.status(409).json({
-      data: null,
-      error: 'CONFLICT',
-      message: '此商品仍在購物車中，無法刪除'
     });
   }
 

@@ -436,7 +436,7 @@
 
 | 欄位 | 型別 | 必填 | 驗證規則 |
 |------|------|------|----------|
-| name | string | 是 | 非空白字串 |
+| name | string | 是 | 非空 |
 | price | integer | 是 | 正整數（> 0） |
 | stock | integer | 是 | 非負整數（≥ 0） |
 | description | string | 否 | 未提供則為 null |
@@ -446,7 +446,7 @@
 
 | 狀態碼 | 錯誤碼 | 情境 |
 |--------|--------|------|
-| 400 | VALIDATION_ERROR | name 缺少、不是字串或只有空白 |
+| 400 | VALIDATION_ERROR | name 為空 |
 | 400 | VALIDATION_ERROR | price 不是正整數 |
 | 400 | VALIDATION_ERROR | stock 不是非負整數 |
 
@@ -457,7 +457,7 @@
 **Request Body**：所有欄位皆為選填，驗證規則同新增。
 
 **額外驗證**：
-- name 若提供但不是字串（含 `null`）或只有空白 → 400「name 必須為非空白字串」
+- name 若提供但為空字串 → 400「商品名稱不能為空」
 
 **錯誤情境**：
 
@@ -468,12 +468,11 @@
 
 ### DELETE /api/admin/products/:id — 刪除商品
 
-**行為描述**：刪除商品。若商品存在於 pending 狀態的訂單或任一購物車中，則拒絕刪除。
+**行為描述**：刪除商品。若商品存在於 pending 狀態的訂單中，則拒絕刪除。
 
 **業務邏輯**：
 - 查詢 `order_items JOIN orders` 計算 pending 訂單中包含此商品的數量
 - `count > 0` → 409 CONFLICT
-- 商品仍在任一購物車（會員或訪客）→ 409 CONFLICT，不會移除購物車品項
 - paid / failed 訂單不會阻擋刪除（因品項已快照）
 
 **錯誤情境**：
@@ -481,7 +480,7 @@
 | 狀態碼 | 錯誤碼 | 情境 |
 |--------|--------|------|
 | 404 | NOT_FOUND | 商品不存在 |
-| 409 | CONFLICT | 商品存在未完成訂單，或仍在購物車中，無法刪除 |
+| 409 | CONFLICT | 商品存在未完成訂單，無法刪除 |
 
 ---
 
