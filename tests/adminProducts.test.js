@@ -93,6 +93,12 @@ describe('Admin Products API', () => {
 
 describe('Admin Products API - error responses', () => {
   const validProduct = { name: '錯誤分支測試商品', price: 300, stock: 5 };
+  const invalidNames = [
+    ['empty name', { name: '' }],
+    ['blank name', { name: '   ' }],
+    ['null name', { name: null }],
+    ['numeric name', { name: 123 }],
+  ];
   const invalidPrices = [
     ['zero price', { price: 0 }],
     ['negative price', { price: -1 }],
@@ -137,6 +143,7 @@ describe('Admin Products API - error responses', () => {
   // undefined 欄位不會出現在 JSON 中，等同缺少該欄位
   it.each([
     ['missing name', { name: undefined }],
+    ...invalidNames,
     ['missing price', { price: undefined }],
     ...invalidPrices,
     ['missing stock', { stock: undefined }],
@@ -152,8 +159,7 @@ describe('Admin Products API - error responses', () => {
 
   // 同時送出合法的 description，確認驗證失敗時整筆都不寫入
   it.each([
-    ['empty name', { name: '' }],
-    ['blank name', { name: '   ' }],
+    ...invalidNames,
     ...invalidPrices,
     ...invalidStocks,
   ])('should reject updating a product with %s', async (_label, invalidField) => {
@@ -198,5 +204,30 @@ describe('Admin Products API - error responses', () => {
 
     expectError(res, 409, 'CONFLICT');
     expect((await getProduct()).id).toBe(productId);
+  });
+
+  it('should not delete a product in a cart until it is removed from the cart', async () => {
+    const sessionId = 'admin-delete-cart-session';
+    const createRes = await asAdmin('post', '').send(validProduct);
+    expect(createRes.status).toBe(201);
+    const cartProductId = createRes.body.data.id;
+    const cartRes = await request(app)
+      .post('/api/cart')
+      .set('X-Session-Id', sessionId)
+      .send({ productId: cartProductId, quantity: 1 });
+    expect(cartRes.status).toBe(200);
+
+    const blockedRes = await asAdmin('delete', `/${cartProductId}`);
+
+    expectError(blockedRes, 409, 'CONFLICT');
+    expect(blockedRes.body.message).toContain('購物車');
+    const cart = await request(app).get('/api/cart').set('X-Session-Id', sessionId);
+    expect(cart.body.data.items.map((item) => item.product_id)).toEqual([cartProductId]);
+
+    const removeRes = await request(app)
+      .delete(`/api/cart/${cart.body.data.items[0].id}`)
+      .set('X-Session-Id', sessionId);
+    expect(removeRes.status).toBe(200);
+    expect((await asAdmin('delete', `/${cartProductId}`)).status).toBe(200);
   });
 });
